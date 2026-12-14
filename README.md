@@ -61,7 +61,7 @@ Reports produced (used by Jenkins):
 docker run -d --name jenkins -p 8080:8080 -p 50000:50000 -v jenkins_home:/var/jenkins_home jenkins/jenkins:lts-jdk21
 docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ```
-The official image has no Node.js or browser libraries. Use the **NodeJS** tool (`tools { nodejs 'NodeJS' }`), and for browsers either run as an agent with `agent { docker { image 'mcr.microsoft.com/playwright:v1.66.0-noble' } }` or install the OS dependencies in a custom image (`npx playwright install-deps` as root).
+The official image has no Node.js or browser libraries. Install Node.js in the image (or put it on the agent's PATH), and for browsers either run as an agent with `agent { docker { image 'mcr.microsoft.com/playwright:v1.66.0-noble' } }` or install the OS dependencies in a custom image (`npx playwright install-deps` as root).
 
 **Option B: Windows, no Docker** (Java 21+ installed)
 ```bash
@@ -70,8 +70,8 @@ java -jar jenkins.war --httpPort=8080      # download from https://www.jenkins.i
 Pipelines here use `sh`. On a Windows agent, either replace `sh` with `bat`, or install Git for Windows and add `C:\Program Files\Git\bin` to the agent's PATH so `sh` works.
 
 **Then:**
-1. Install plugins: Pipeline, Git, NodeJS, JUnit, HTML Publisher, Copy Artifact, Email Extension, Workspace Cleanup, Timestamper, Credentials Binding, Parameterized Trigger, GitHub, Generic Webhook Trigger, Parameterized Scheduler, Pipeline Utility Steps
-2. *Manage Jenkins → Tools → NodeJS installations*: add one named **`NodeJS`**
+1. Install plugins: Pipeline, Git, JUnit, HTML Publisher, Copy Artifact, Email Extension, Workspace Cleanup, Timestamper, Credentials Binding, Parameterized Trigger, GitHub, Generic Webhook Trigger, Parameterized Scheduler, Pipeline Utility Steps
+2. Make sure **Node.js** is installed on the machine that runs the builds: `node --version` must work for the Jenkins user/service. The pipelines have no `tools { nodejs ... }` block (it needs the NodeJS plugin). Restart Jenkins after installing Node so it sees the new PATH
 3. Push this repo to your GitHub
 4. *New Item → Pipeline* → *Pipeline script from SCM* → Git URL → Script Path, e.g. `jenkins/kp1/01-parameterized-build.Jenkinsfile`
 5. Build once (so Jenkins reads `parameters`/`triggers`), then use *Build with Parameters*

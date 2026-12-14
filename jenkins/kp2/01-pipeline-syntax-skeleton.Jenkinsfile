@@ -30,7 +30,7 @@
 pipeline {
     agent any
 
-    tools { nodejs 'NodeJS' }
+    // tools { nodejs 'NodeJS' }   // only with the NodeJS plugin; here Node is already on the agent's PATH
 
     options {
         buildDiscarder(logRotator(numToKeepStr: '10'))

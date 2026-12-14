@@ -23,8 +23,10 @@ properties([
 ])
 
 node {                       // node('linux') to pick a label
-    def nodeHome = tool 'NodeJS'               // tools in scripted style
-    withEnv(["PATH+NODE=${nodeHome}/bin", 'CI=true']) {
+    // Node is already on the agent's PATH. With the NodeJS plugin (scripted style of `tools`):
+    //   def nodeHome = tool 'NodeJS'
+    //   withEnv(["PATH+NODE=${nodeHome}/bin"]) { ... }
+    withEnv(['CI=true']) {
         try {
             stage('Checkout') {
                 checkout scm

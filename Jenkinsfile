@@ -1,25 +1,27 @@
 // =============================================================================
 //  MAIN PIPELINE - "everything together"
-//  Job type: Pipeline  ->  Definition: "Pipeline script from SCM"
-//            SCM: Git, repo URL, branch */main, Script Path: Jenkinsfile
+//  Job type: Pipeline  ->  Definition: "Pipeline script" (paste this file) OR
+//            "Pipeline script from SCM" (Git, repo URL, branch */main, Script Path: Jenkinsfile)
+//  Works on Windows and Linux agents (see runCmd() helper at the bottom).
 //
 //  Topics covered here (each one also has its own small file in jenkins/):
 //   tools, agent, options (discard old builds, timeout, timestamps), parameters,
 //   triggers (cron), environment, multi-stage, when, script/if, parallel,
 //   test command, junit, HTML report, archive artifacts, TestRail, post actions, email
 //
-//  Plugins used: Pipeline, Git, NodeJS, JUnit, HTML Publisher, Email Extension,
+//  Requires Node.js installed on the agent (on PATH).
+//  Plugins used (install ALL before running, else "No such DSL method ..." error):
+//                Pipeline, Git, JUnit, HTML Publisher, Email Extension,
 //                Workspace Cleanup, Timestamper, Credentials Binding
 // =============================================================================
 pipeline {
     // Run on any free agent. Could be: agent { label 'linux' }  or  agent { docker { image '...' } }
     agent any
 
-    // Tools configured in: Manage Jenkins -> Tools -> NodeJS installations -> Name: "NodeJS"
-    // Jenkins downloads Node and puts it on PATH for this build.
-    tools {
-        nodejs 'NodeJS'
-    }
+    // No `tools {}` block: Node.js must already be installed on the agent and be on PATH
+    // (check: `node --version` in a terminal on the Jenkins machine).
+    // With the NodeJS plugin you could instead let Jenkins install it:
+    //     tools { nodejs 'NodeJS' }   // name from Manage Jenkins -> Tools -> NodeJS installations
 
     options {
         // "Discard old builds": keep 10 builds / 14 days, artifacts only for last 5 builds
@@ -50,26 +52,29 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                // In "Pipeline script from SCM" jobs the code is already checked out,
-                // `checkout scm` is still the explicit / standard way to show it.
-                checkout scm
+                // Works for both job types:
+                //  * "Pipeline script" (pasted into the job UI) - there is no `scm` object, so clone explicitly
+                //  * "Pipeline script from SCM" - could use `checkout scm` instead (only valid there!)
+                git url: 'https://github.com/Lukameladz3/Jenkins-AE-Qualification-Exam.git', branch: 'main'
+                // private repo: add  credentialsId: 'github-creds'
             }
         }
 
         stage('Install dependencies') {   // project's BUILD command
             steps {
-                sh 'node --version && npm --version'
-                sh 'npm ci'
+                runCmd 'node --version'
+                runCmd 'npm --version'
+                runCmd 'npm ci'
                 script {
                     def browsers = params.BROWSER == 'all' ? 'chromium firefox webkit' : params.BROWSER
-                    sh "npx playwright install ${browsers}"
+                    runCmd "npx playwright install ${browsers}"
                 }
             }
         }
 
         stage('Static checks') {
             steps {
-                sh 'npm run typecheck'
+                runCmd 'npm run typecheck'
             }
         }
 
@@ -80,7 +85,7 @@ pipeline {
                     def grepArg    = params.SUITE   == 'all' ? '' : "--grep ${params.SUITE}"
 
                     // returnStatus: true -> failing tests do NOT throw; we decide the result ourselves
-                    int code = sh(script: "npx playwright test ${projectArg} ${grepArg}", returnStatus: true)
+                    int code = runCmdStatus("npx playwright test ${projectArg} ${grepArg}")
                     if (code != 0) {
                         unstable("Playwright exited with code ${code} - some tests failed")
                     }
@@ -99,7 +104,7 @@ pipeline {
                 withCredentials([usernamePassword(credentialsId: 'testrail-creds',
                                                   usernameVariable: 'TESTRAIL_USER',
                                                   passwordVariable: 'TESTRAIL_API_KEY')]) {
-                    sh 'node scripts/testrail-upload.mjs reports/json/results.json'
+                    runCmd 'node scripts/testrail-upload.mjs reports/json/results.json'
                 }
             }
         }
@@ -141,4 +146,21 @@ Console: ${env.BUILD_URL}console""",
             cleanWs()   // Workspace Cleanup plugin - runs last, after all other post conditions
         }
     }
+}
+
+// -----------------------------------------------------------------------------
+// Helpers (defined outside `pipeline {}`, callable from any stage).
+// Jenkins on Windows has no `sh` -> use `bat`; on Linux/macOS use `sh`.
+// -----------------------------------------------------------------------------
+def runCmd(String cmd) {
+    if (isUnix()) {
+        sh cmd
+    } else {
+        bat cmd
+    }
+}
+
+// Same, but returns the exit code instead of failing the build
+int runCmdStatus(String cmd) {
+    return isUnix() ? sh(script: cmd, returnStatus: true) : bat(script: cmd, returnStatus: true)
 }

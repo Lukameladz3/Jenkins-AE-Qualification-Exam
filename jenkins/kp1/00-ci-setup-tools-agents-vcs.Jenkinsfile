@@ -16,13 +16,14 @@ pipeline {
     //   agent { node { label 'windows'; customWorkspace 'C:\\ws\\pw' } }
     //   agent { docker { image 'mcr.microsoft.com/playwright:v1.66.0-noble' } }   (Docker Pipeline plugin)
 
-    tools {
-        // Names must match EXACTLY the names given in Manage Jenkins -> Tools
-        nodejs 'NodeJS'          // NodeJS plugin
-        // jdk   'JDK21'         // JDK installations
-        // maven 'Maven3'        // Maven installations
-        // git   'Default'
-    }
+    // No `tools {}` block here: Node.js is already installed on the agent (on PATH).
+    // If tools were configured in Manage Jenkins -> Tools, you would add (names must match EXACTLY):
+    //   tools {
+    //       nodejs 'NodeJS'      // needs the NodeJS plugin
+    //       jdk    'JDK21'       // JDK installations
+    //       maven  'Maven3'      // Maven installations
+    //   }
+    // An empty `tools {}` block is an error, so leave it out completely when you don't use it.
 
     stages {
         stage('Checkout (VCS)') {
