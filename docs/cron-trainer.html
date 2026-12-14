@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jenkins cron trainer</title>
+<meta name="claude:search" content="An interactive trainer for Jenkins cron expressions. Type a schedule such as H 2 * * 1-5 and see each of the five fields explained in plain English, the next run times and a week map of when the job fires. Includes write-the-cron and read-the-cron quizzes and a syntax cheat sheet, like a crontab guru for Jenkins.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f2fa);--soft:light-dark(#4a5b70,#9fb3c8);
+--band:light-dark(#4fb3e8,#123a5e);--bandink:light-dark(#10223a,#f2f8fc);
+--panel:light-dark(#ffffff,#10223a);--line:light-dark(#d5e3ee,#24415f);--acc:#ff7a1a;
+--c1:#ff9c55;--c2:#ff7a1a;--c3:#d9560a;--c4:light-dark(#8a2d00,#ffd3b0);
+--ok:light-dark(#0d7a43,#5fd69a);--bad:light-dark(#c8371e,#ff8a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(26px,3.5vw,36px);margin-bottom:14px}h3{font-size:20px;margin-bottom:8px}
+code,.mono,input.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:var(--bandink)}
+.top p.lead{margin:8px 0 20px;max-width:62ch}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+textarea,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea#expr{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:clamp(20px,3.2vw,30px);font-weight:700;line-height:1.3;resize:vertical;min-height:64px;border-color:var(--bandink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.row>div{flex:1 1 180px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+.top button{border-color:var(--bandink)}
+button.chip{font-family:"JetBrains Mono",monospace;font-weight:500;font-size:14px;padding:6px 12px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#10223a}
+.fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:18px}
+@media(max-width:600px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.f{background:var(--panel);color:var(--ink);border-radius:10px;padding:10px 12px}
+.f b{display:block;font:700 clamp(18px,2.4vw,24px) "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.f small{display:block;color:var(--soft);font-size:13px}
+.f span{display:block;font-size:14px;margin-top:4px}
+.sum{font:600 clamp(20px,2.6vw,28px)/1.2 Outfit,sans-serif;margin:18px 0 6px}
+.warn{background:var(--acc);color:#10223a;border-radius:10px;padding:10px 14px;margin-top:10px;font-weight:600}
+.note{background:var(--panel);color:var(--ink);border-radius:10px;padding:10px 14px;margin-top:10px}
+.err{background:var(--bad);color:#fff;border-radius:10px;padding:10px 14px;margin-top:10px;font-weight:600}
+.card{background:var(--panel);color:var(--ink);border-radius:14px;padding:18px}
+.week{display:grid;grid-template-columns:64px repeat(24,minmax(0,1fr));gap:2px;font-size:13px}
+.week .h{color:var(--soft);text-align:left;font-size:13px}
+.week .d{font-weight:600;font-size:13px;white-space:nowrap}
+.week i{display:block;aspect-ratio:1/1.4;border-radius:3px;background:light-dark(#e6eef4,#1d3550);cursor:pointer;border:0;padding:0;min-height:0}
+.week i.l1{background:var(--c1)}.week i.l2{background:var(--c2)}.week i.l3{background:var(--c3)}.week i.l4{background:var(--c4)}
+.week i.sel{outline:3px solid var(--ink);outline-offset:1px}
+.cap{color:var(--soft);font-size:14px;margin:10px 0 0}
+ol.next{margin:12px 0 0;padding-left:28px;font-family:"JetBrains Mono",monospace;font-size:15px}
+ol.next li{padding:2px 0}
+.stat{font:600 40px/1 Outfit,sans-serif;color:var(--acc)}
+.qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:900px){.qgrid{grid-template-columns:minmax(0,1fr)}}
+.q{border:2px solid var(--line);border-radius:14px;padding:18px;background:var(--panel)}
+.prompt{font:600 20px/1.3 Outfit,sans-serif;margin:6px 0 14px;min-height:52px}
+.fb{margin-top:12px;min-height:24px}
+.fb.ok{color:var(--ok);font-weight:600}.fb.no{color:var(--bad);font-weight:600}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;font-weight:400;border-color:var(--line)}
+.opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--panel))}
+.opts button.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--panel))}
+.expr{font:700 26px "JetBrains Mono",monospace;margin:4px 0 12px;overflow-wrap:anywhere}
+.score{float:right;font-weight:600;color:var(--soft)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:Outfit,sans-serif;font-weight:600}
+td:first-child{font-family:"JetBrains Mono",monospace;font-weight:700;white-space:nowrap}
+.scroll{overflow-x:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.alt{background:light-dark(#f2f8fc,#0f2236)}
+ul.traps{padding-left:20px;margin:0}ul.traps li{margin:6px 0}
+ul.traps b{color:var(--acc)}
+@media(max-width:600px){table{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="band top">
+ <div class="wrap">
+  <h1>Jenkins cron trainer</h1>
+  <p class="lead">Type a schedule exactly as you would in <code>triggers { cron('…') }</code> or the “Build periodically” box. Every field is explained, and you see when Jenkins would really start the job.</p>
+  <div class="grid2">
+   <div>
+    <label for="expr">Cron expression (several lines allowed, <code>#</code> comments, <code>TZ=</code>)</label>
+    <textarea id="expr" class="mono" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off">H 2 * * 1-5</textarea>
+    <div class="row" style="margin-top:10px">
+     <div><label for="job">Job name (H is computed from it)</label><input id="job" value="playwright-tests" autocomplete="off"></div>
+    </div>
+    <div class="chips" id="presets"></div>
+   </div>
+   <div>
+    <div class="fields" id="fields"></div>
+    <p class="sum" id="sum"></p>
+    <div id="msgs"></div>
+    <div class="card" style="margin-top:14px">
+     <h3>When it fires in the next 7 days</h3>
+     <div class="week" id="week" role="grid" aria-label="Runs per hour for the next 7 days"></div>
+     <p class="cap" id="cellinfo">Each square is one hour; darker orange means more runs in that hour. Tap a square for details.</p>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap grid2">
+  <div>
+   <h2>Traps examiners use</h2>
+   <ul class="traps">
+    <li><b>* in minute</b>: <code>* 2 * * *</code> runs 60 times (every minute of 02:xx). Use <code>0 2 * * *</code> or <code>H 2 * * *</code>.</li>
+    <li><b>*/2 in minute</b> is every 2 minutes, not every 2 hours. Every 2 hours: <code>0 */2 * * *</code>.</li>
+    <li><b>5 fields, no seconds.</b> <code>0 0 12 * * ?</code> is Quartz, invalid in Jenkins. No <code>L W # ?</code>.</li>
+    <li><b>Sunday is 0 and 7</b>, Monday is 1, so weekdays are <code>1-5</code>. Months are 1-12.</li>
+    <li><b>Both day fields must match</b> in Jenkins: <code>0 9 13 * 5</code> = only Friday the 13th.</li>
+    <li><b>First run first</b>: a declarative <code>triggers {}</code> block works only after the pipeline ran once.</li>
+    <li><b>Server time zone</b> unless the first line is <code>TZ=Europe/London</code>.</li>
+    <li><b>pollSCM</b> uses the same syntax but builds only if Git has new commits.</li>
+   </ul>
+  </div>
+  <div class="card">
+   <div class="row" style="align-items:baseline;justify-content:space-between">
+    <h3>Next runs</h3>
+    <div style="flex:0 0 auto;text-align:right"><div class="stat" id="count">0</div><small>runs in the next 7 days</small></div>
+   </div>
+   <ol class="next" id="next"></ol>
+   <p class="cap" id="tzinfo">Times in your browser’s time zone. Jenkins uses the server’s time zone unless a TZ= line is given. The exact H values Jenkins computes for your job differ from this simulator, but the rules are the same.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="quiz">
+ <div class="wrap">
+  <h2>Practise</h2>
+  <div class="qgrid">
+   <div class="q">
+    <h3>Write the cron <span class="score" id="wscore">0 / 0</span></h3>
+    <p class="prompt" id="wprompt"></p>
+    <label for="wans">Your expression</label>
+    <input id="wans" class="mono" autocomplete="off" spellcheck="false" autocapitalize="off">
+    <div class="row" style="margin-top:10px">
+     <button class="pri" id="wcheck">Check</button>
+     <button id="wshow">Show answer</button>
+     <button id="wnext">Next task</button>
+    </div>
+    <div class="fb" id="wfb"></div>
+   </div>
+   <div class="q">
+    <h3>Read the cron <span class="score" id="rscore">0 / 0</span></h3>
+    <div class="expr" id="rexpr"></div>
+    <div class="opts" id="ropts"></div>
+    <div class="fb" id="rfb"></div>
+    <div class="row" style="margin-top:10px"><button id="rnext">Next question</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <div>
+   <h2>Syntax</h2>
+   <div class="scroll"><table>
+    <thead><tr><th>Write</th><th>Means</th><th>Example</th></tr></thead>
+    <tbody>
+     <tr><td>5</td><td>exactly this value</td><td><code>30 9 * * *</code> 09:30</td></tr>
+     <tr><td>*</td><td>every value</td><td><code>0 * * * *</code> every hour at :00</td></tr>
+     <tr><td>,</td><td>list</td><td><code>0 8,20 * * *</code> 08:00 and 20:00</td></tr>
+     <tr><td>-</td><td>range</td><td><code>0 9 * * 1-5</code> weekdays 09:00</td></tr>
+     <tr><td>/</td><td>every n-th</td><td><code>*/15 * * * *</code> :00 :15 :30 :45</td></tr>
+     <tr><td>a-b/n</td><td>every n-th in range</td><td><code>0 8-18/2 * * *</code> 8,10,…,18</td></tr>
+     <tr><td>H</td><td>one value from a hash of the job name</td><td><code>H 2 * * *</code> once, 02:xx</td></tr>
+     <tr><td>H(a-b)</td><td>hash inside a range</td><td><code>H(0-29) 22 * * *</code></td></tr>
+     <tr><td>H/n</td><td>every n-th from a hashed start</td><td><code>H/15 * * * *</code> e.g. :07 :22 :37 :52</td></tr>
+     <tr><td>@daily</td><td>H H * * *</td><td>also @hourly, @weekly, @monthly, @yearly</td></tr>
+     <tr><td>@midnight</td><td>H H(0-2) * * *</td><td>once between 00:00 and 02:59</td></tr>
+    </tbody>
+   </table></div>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const F=[{n:'Minute',lo:0,hi:59,hh:59},{n:'Hour',lo:0,hi:23,hh:23},{n:'Day of month',lo:1,hi:31,hh:28},{n:'Month',lo:1,hi:12,hh:12},{n:'Day of week',lo:0,hi:7,hh:6}];
+const ALIAS={'@yearly':'H H H H *','@annually':'H H H H *','@monthly':'H H H * *','@weekly':'H H * * H','@daily':'H H * * *','@midnight':'H H(0-2) * * *','@hourly':'H * * * *'};
+const MON=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function hasher(seed){
+  let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);
+  let a=h>>>0;
+  return n=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return Math.floor(((t^t>>>14)>>>0)/4294967296*n)};
+}
+
+function parseField(i,s,next){
+  const f=F[i],out=new Set();let usedH=false;
+  for(const term of s.split(',')){
+    let m;
+    if((m=term.match(/^H(?:\((\d+)-(\d+)\))?(?:\/(\d+))?$/))){
+      usedH=true;
+      const lo=m[1]!=null?+m[1]:f.lo,hi=m[2]!=null?+m[2]:f.hh,st=m[3]!=null?+m[3]:1;
+      if(lo<f.lo||hi>f.hi||lo>hi)throw `${f.n}: H(${lo}-${hi}) is outside ${f.lo}-${f.hi}`;
+      if(st<1)throw `${f.n}: step must be 1 or more`;
+      if(st>hi-lo+1)throw `${f.n}: step ${st} is bigger than the range`;
+      if(st>1){for(let v=lo+next(st);v<=hi;v+=st)out.add(v)}else out.add(lo+next(hi-lo+1));
+    }else if((m=term.match(/^\*(?:\/(\d+))?$/))){
+      const st=m[1]?+m[1]:1;if(st<1)throw `${f.n}: step must be 1 or more`;
+      for(let v=f.lo;v<=f.hi;v+=st)out.add(v);
+    }else if((m=term.match(/^(\d+)(?:-(\d+))?(?:\/(\d+))?$/))){
+      const a=+m[1],b=m[2]!=null?+m[2]:a,st=m[3]?+m[3]:1;
+      if(m[3]&&m[2]==null)throw `${f.n}: "${term}" is not valid in Jenkins; write a range before the step, e.g. ${a}-${f.hi}/${st}`;
+      if(a<f.lo||b>f.hi)throw `${f.n}: ${term} is outside ${f.lo}-${f.hi}`;
+      if(a>b)throw `${f.n}: range ${term} goes backwards`;
+      for(let v=a;v<=b;v+=st)out.add(v);
+    }else if(/[a-z]/i.test(term)&&!/^H/.test(term)){
+      throw `${f.n}: "${term}" - Jenkins cron takes numbers only (no names like MON or JAN, no L, W or ?)`;
+    }else throw `${f.n}: cannot read "${term}"`;
+  }
+  if(i===4&&out.has(7)){out.delete(7);out.add(0)}
+  return {set:out,usedH};
+}
+
+function parse(text,seed){
+  const next=hasher(seed||'job');const lines=[];let tz=null;
+  for(const raw of text.split('\n')){
+    let l=raw.trim();if(!l||l.startsWith('#'))continue;
+    if(/^TZ=/i.test(l)){tz=l.slice(3);continue}
+    const src=l;if(ALIAS[l.toLowerCase()])l=ALIAS[l.toLowerCase()];
+    else if(l.startsWith('@'))throw `Unknown alias ${l}. Use @hourly, @daily, @midnight, @weekly, @monthly, @yearly`;
+    const p=l.split(/\s+/);
+    if(p.length===6||p.length===7)throw `${p.length} fields: this looks like Quartz/Spring cron (seconds first). Jenkins uses 5 fields: minute hour day month weekday.`;
+    if(p.length!==5)throw `Jenkins needs 5 fields, found ${p.length}: minute hour day-of-month month day-of-week`;
+    if(/[?#LW]/.test(p.join('').replace(/H/g,'')))throw 'Characters ? L W # are not supported by Jenkins cron';
+    const fs=p.map((s,i)=>({tok:s,...parseField(i,s,next)}));
+    lines.push({src,expanded:l,fs});
+  }
+  if(!lines.length)throw 'Type an expression';
+  return {lines,tz};
+}
+
+const sorted=s=>[...s].sort((a,b)=>a-b);
+function ranges(arr,fmt){
+  const r=[];for(let i=0;i<arr.length;){let j=i;while(j+1<arr.length&&arr[j+1]===arr[j]+1)j++;
+    r.push(j-i>=2?`${fmt(arr[i])}-${fmt(arr[j])}`:j>i?`${fmt(arr[i])}, ${fmt(arr[j])}`:fmt(arr[i]));i=j+1}
+  return r.join(', ');
+}
+function stepOf(arr){if(arr.length<3)return 0;const d=arr[1]-arr[0];for(let i=2;i<arr.length;i++)if(arr[i]-arr[i-1]!==d)return 0;return d}
+
+function fieldText(i,f){
+  const a=sorted(f.set),all=(i===4?a.length===7:a.length===F[i].hi-F[i].lo+1);
+  const h=f.usedH?' (H: chosen by Jenkins)':'';
+  if(all)return ['every minute','every hour','every day','every month','any weekday'][i];
+  const st=stepOf(a);
+  if(i===0)return (st&&a.length>2?`every ${st} min: `:'at ')+a.map(v=>':'+pad(v)).join(' ')+h;
+  if(i===1)return (st&&a.length>2?`every ${st} h: `:'hour ')+ranges(a,v=>pad(v))+h;
+  if(i===2)return 'day '+ranges(a,String)+h;
+  if(i===3)return ranges(a,v=>MON[v])+h;
+  const k=a.join();if(k==='1,2,3,4,5')return 'Mon-Fri'+h;if(k==='0,6')return 'Sat + Sun'+h;
+  return a.map(v=>DOW[v].slice(0,3)).join(', ')+h;
+}
+
+function lineSentence(L){
+  const [M,H,D,Mo,W]=L.fs.map(f=>sorted(f.set));
+  let t;
+  if(M.length===60&&H.length===24)t='Every minute';
+  else if(M.length===60)t='Every minute during '+H.map(h=>`${pad(h)}:00-${pad(h)}:59`).slice(0,3).join(', ')+(H.length>3?` and ${H.length-3} more hours`:'');
+  else if(H.length===24)t=M.length===1?`Every hour at :${pad(M[0])}`:`${M.length} times every hour (at ${M.slice(0,6).map(m=>':'+pad(m)).join(' ')}${M.length>6?' …':''})`;
+  else if(M.length*H.length<=8)t='At '+H.flatMap(h=>M.map(m=>`${pad(h)}:${pad(m)}`)).join(', ');
+  else if(M.length===1)t=stepOf(H)?`At :${pad(M[0])} every ${stepOf(H)} hours (${ranges(H,v=>pad(v))})`:`At :${pad(M[0])} past hours ${ranges(H,v=>pad(v))}`;
+  else t=`${M.length*H.length} times a day (${M.length} per hour in hours ${ranges(H,v=>pad(v))})`;
+  const dAll=D.length===31,wAll=W.length===7;let d;
+  const wk=W.join()==='1,2,3,4,5'?'Monday to Friday':W.join()==='0,6'?'Saturday and Sunday':W.map(v=>DOW[v]).join(', ');
+  if(dAll&&wAll)d='every day';else if(dAll)d='on '+wk;else if(wAll)d=`on day ${ranges(D,String)} of the month`;
+  else d=`on day ${ranges(D,String)} of the month, but only if it is ${wk}`;
+  const mo=Mo.length===12?'':', in '+ranges(Mo,v=>MON[v]);
+  return `${t}, ${d}${mo}.`;
+}
+
+function dayMatch(L,dt){const[,,D,Mo,W]=L.fs;return Mo.set.has(dt.getMonth()+1)&&D.set.has(dt.getDate())&&W.set.has(dt.getDay())}
+
+function upcoming(P,n){
+  const now=new Date(),out=[];const start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  for(let d=0;d<366*5&&out.length<n;d++){
+    const day=new Date(start.getFullYear(),start.getMonth(),start.getDate()+d);const mins=new Set();
+    for(const L of P.lines)if(dayMatch(L,day))for(const h of L.fs[1].set)for(const m of L.fs[0].set)mins.add(h*60+m);
+    for(const x of sorted(mins)){const t=new Date(day.getFullYear(),day.getMonth(),day.getDate(),Math.floor(x/60),x%60);if(t>now){out.push(t);if(out.length>=n)break}}
+  }
+  return out;
+}
+
+function weekCounts(P){
+  const s=new Date();const base=new Date(s.getFullYear(),s.getMonth(),s.getDate());const rows=[];
+  for(let d=0;d<7;d++){
+    const day=new Date(base.getFullYear(),base.getMonth(),base.getDate()+d);const hrs=Array.from({length:24},()=>new Set());
+    for(const L of P.lines)if(dayMatch(L,day))for(const h of L.fs[1].set)for(const m of L.fs[0].set)hrs[h].add(m);
+    rows.push({day,hrs:hrs.map(x=>sorted(x))});
+  }
+  return rows;
+}
+
+function warnings(P){
+  const w=[];
+  for(const L of P.lines){
+    const [M,,D,,W]=L.fs;
+    if(M.tok.split(',').some(t=>t==='*'))w.push(`<b>Every minute!</b> The minute field is <code>*</code>, so this fires ${L.fs[1].set.size===24?'1440 times a day':'60 times in each listed hour'}. Jenkins itself asks “Do you really mean every minute?”. For once per hour use <code>0</code> or <code>H</code>.`);
+    if(D.set.size<31&&W.set.size<7)w.push('Both day-of-month and day-of-week are restricted. Jenkins requires <b>both</b> to match (classic Linux cron would use OR).');
+    if(/\/(\d+)/.test(D.tok)&&D.set.size>1)w.push('Steps in day-of-month (like */3) behave unevenly at month end: day 31 is followed by day 1.');
+    if(!L.fs.some(f=>f.usedH)&&M.set.size===1&&M.set.has(0))w.push('Tip: many jobs scheduled at :00 start together. If the exact minute does not matter, write <code>H</code> to spread the load.');
+  }
+  return w;
+}
+
+const $=id=>document.getElementById(id);
+const fmtDT=t=>t.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+'  '+pad(t.getHours())+':'+pad(t.getMinutes());
+let weekRows=[];
+
+function render(){
+  const text=$('expr').value,seed=$('job').value;
+  try{localStorage.setItem('cronT',JSON.stringify({text,seed}))}catch(e){}
+  let P;
+  try{P=parse(text,seed)}catch(e){
+    $('fields').innerHTML='';$('sum').textContent='';$('msgs').innerHTML=`<div class="err">${esc(e)}</div>`;
+    $('next').innerHTML='';$('count').textContent='0';$('week').innerHTML='';return;
+  }
+  const L=P.lines[0];
+  $('fields').innerHTML=L.fs.map((f,i)=>`<div class="f"><small>${F[i].n}</small><b>${esc(f.tok)}</b><span>${esc(fieldText(i,f))}</span></div>`).join('');
+  $('sum').textContent=P.lines.map(lineSentence).join('  +  ');
+  const extra=P.lines.length>1?[`${P.lines.length} schedule lines: the job runs when <b>any</b> line matches. Fields above show line 1.`]:[];
+  if(L.src.startsWith('@'))extra.push(`<code>${esc(L.src)}</code> is short for <code>${esc(L.expanded)}</code>.`);
+  $('msgs').innerHTML=extra.map(x=>`<div class="note">${x}</div>`).join('')+warnings(P).map(x=>`<div class="warn">${x}</div>`).join('');
+  $('tzinfo').textContent=P.tz?`TZ=${P.tz}: Jenkins evaluates this schedule in ${P.tz}. Times here are in your browser's time zone. The exact H values Jenkins computes for your job differ from this simulator, but the rules are the same.`:'Times in your browser’s time zone. Jenkins uses the server’s time zone unless a TZ= line is given. The exact H values Jenkins computes for your job differ from this simulator, but the rules are the same.';
+  const nx=upcoming(P,10);
+  $('next').innerHTML=nx.length?nx.map(t=>`<li>${esc(fmtDT(t))}</li>`).join(''):'<li>No run in the next 5 years (impossible date?)</li>';
+  weekRows=weekCounts(P);
+  let total=0;
+  let html='<span></span>'+Array.from({length:24},(_,h)=>`<span class="h">${h%6===0?pad(h):''}</span>`).join('');
+  weekRows.forEach((r,d)=>{
+    html+=`<span class="d">${esc(r.day.toLocaleDateString(undefined,{weekday:'short',day:'numeric'}))}</span>`;
+    r.hrs.forEach((m,h)=>{total+=m.length;const c=m.length,l=c===0?'':c===1?'l1':c<6?'l2':c<60?'l3':'l4';
+      html+=`<i class="${l}" data-d="${d}" data-h="${h}" tabindex="0" role="gridcell" aria-label="${pad(h)}:00, ${c} runs"></i>`});
+  });
+  $('week').innerHTML=html;$('count').textContent=total.toLocaleString();
+}
+
+$('week').addEventListener('click',e=>{const c=e.target.closest('i');if(!c)return;showCell(c)});
+$('week').addEventListener('keydown',e=>{const c=e.target.closest('i');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showCell(c)}});
+function showCell(c){
+  document.querySelectorAll('.week i.sel').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');
+  const r=weekRows[+c.dataset.d],h=+c.dataset.h,m=r.hrs[h];
+  const day=r.day.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+  $('cellinfo').textContent=m.length?`${day}, ${pad(h)}:00-${pad(h)}:59: ${m.length} run${m.length>1?'s':''} at ${m.length>12?m.slice(0,12).map(x=>':'+pad(x)).join(' ')+' …':m.map(x=>':'+pad(x)).join(' ')}`:`${day}, ${pad(h)}:00-${pad(h)}:59: no runs`;
+}
+
+const PRESETS=['H 2 * * 1-5','* 2 * * *','*/15 * * * *','H/15 * * * *','0 9 * * 1-5','0 */2 * * *','0 0 1 * *','@midnight','H(0-29)/10 * * * *','45 9-16/2 * * 1-5','0 9 13 * 5','0 0 0 * * ?'];
+$('presets').innerHTML=PRESETS.map(p=>`<button class="chip" type="button" data-p="${esc(p)}">${esc(p)}</button>`).join('');
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('expr').value=b.dataset.p;render()}});
+$('expr').addEventListener('input',render);$('job').addEventListener('input',render);
+
+/* ---------- write quiz ---------- */
+const W=[
+ ['Every minute','* * * * *'],
+ ['Every 15 minutes, at :00 :15 :30 :45','*/15 * * * *'],
+ ['Every 15 minutes, but let Jenkins spread the load (use H)','H/15 * * * *'],
+ ['Every day at exactly 02:00','0 2 * * *'],
+ ['Once a day during the 2 AM hour, Jenkins picks the minute','H 2 * * *'],
+ ['Weekdays (Mon-Fri) at 09:30','30 9 * * 1-5'],
+ ['Saturday and Sunday at 10:00','0 10 * * 0,6'],
+ ['Every hour at minute 0','0 * * * *'],
+ ['Once every hour, Jenkins picks the minute','H * * * *'],
+ ['Every 2 hours at :00 (00:00, 02:00, 04:00 …)','0 */2 * * *'],
+ ['First day of every month at midnight','0 0 1 * *'],
+ ['On the 1st and 15th of each month at 06:00','0 6 1,15 * *'],
+ ['Every 30 minutes from 08:00 to 17:30, Monday to Friday','*/30 8-17 * * 1-5'],
+ ['Every Friday at 18:45','45 18 * * 5'],
+ ['Every Monday at 08:00, but only in January','0 8 * 1 1'],
+ ['Every 10 minutes in the first half of each hour, Jenkins picks the offset','H(0-29)/10 * * * *'],
+ ['Every 5 minutes during the night, 22:00 to 05:59','*/5 22-23,0-5 * * *'],
+ ['Quarterly: 1 Jan, 1 Apr, 1 Jul, 1 Oct at 00:00','0 0 1 1,4,7,10 *'],
+ ['Weekdays at 08:00, 12:00 and 16:00','0 8,12,16 * * 1-5'],
+ ['Once a year on 1 January at 00:00','0 0 1 1 *'],
+ ['Every Sunday at 23:00','0 23 * * 0'],
+ ['Every 20 minutes on weekdays only, at :00 :20 :40','*/20 * * * 1-5'],
+];
+let wi=0,wOk=0,wTot=0,wDone=false;
+const key=L=>L.fs.map(f=>sorted(f.set).join('.')).join('|');
+function wShow(){wi=Math.floor(Math.random()*W.length);$('wprompt').textContent=W[wi][0];$('wans').value='';$('wfb').textContent='';$('wfb').className='fb';wDone=false}
+function wCheck(){
+  const fb=$('wfb'),seed='quiz-job';let u,a;
+  try{u=parse($('wans').value,seed)}catch(e){fb.className='fb no';fb.textContent=String(e);return}
+  a=parse(W[wi][1],seed);
+  const uk=u.lines.map(key).sort().join(';'),ak=a.lines.map(key).sort().join(';');
+  if(!wDone){wTot++;}
+  if(uk===ak){if(!wDone)wOk++;fb.className='fb ok';fb.textContent=`Correct. ${lineSentence(u.lines[0])}`}
+  else{
+    const L=u.lines[0],A=a.lines[0];
+    const diff=L.fs.map((f,i)=>sorted(f.set).join()!==sorted(A.fs[i].set).join()?F[i].n:null).filter(Boolean);
+    const shape=L.fs.every((f,i)=>f.set.size===A.fs[i].set.size);
+    fb.className='fb no';
+    fb.textContent=`Not quite. Yours means: ${lineSentence(L)} Check: ${diff.join(', ')}.`+(shape?' The shape is right; did the task ask for H or an exact value?':'');
+  }
+  wDone=true;$('wscore').textContent=`${wOk} / ${wTot}`;
+}
+$('wcheck').addEventListener('click',wCheck);
+$('wans').addEventListener('keydown',e=>{if(e.key==='Enter')wCheck()});
+$('wshow').addEventListener('click',()=>{if(!wDone){wTot++;wDone=true;$('wscore').textContent=`${wOk} / ${wTot}`}$('wfb').className='fb';$('wfb').innerHTML=`Answer: <code>${esc(W[wi][1])}</code> (other equivalent forms also count)`});
+$('wnext').addEventListener('click',wShow);
+
+/* ---------- read quiz ---------- */
+const R=[
+ ['* 2 * * *',['Every minute from 02:00 to 02:59 (60 runs)','Once a day at 02:00','Every 2 minutes','Every 2 hours'],0,'Minute is *, so every minute of hour 2.'],
+ ['0 */4 * * *',['Every 4 minutes','At :00 every 4 hours: 00, 04, 08, 12, 16, 20','At 04:00 every day','Every 4 days'],1,'*/4 is in the hour field.'],
+ ['H H * * 0',['Every hour on Sunday','Once on Sunday, at a time Jenkins picks for this job','Every minute on Sunday','Invalid'],1,'H H = one hash-picked time; 0 = Sunday.'],
+ ['30 9 * * 1-5',['09:30 every day','09:30 Monday to Friday','Every 30 minutes Mon-Fri','09:01 to 09:05'],1,'1-5 in day-of-week = Mon-Fri.'],
+ ['0 0 0 * * ?',['Every midnight','Invalid in Jenkins: this is 6-field Quartz syntax','Every second','Once a year'],1,'Jenkins has 5 fields and no ?.'],
+ ['H/20 9-17 * * 1-5',['Every 20 minutes, 09:xx to 17:xx, weekdays, offset chosen by Jenkins','Every 20 hours','At 09:20 and 17:20','Once at a random time'],0,'H/20 = 3 times an hour with a hashed start.'],
+ ['0 12 1 1 *',['Every day at noon','Once a year: 1 January at 12:00','Every Monday at noon','First of every month at noon'],1,'Day 1, month 1.'],
+ ['15 10 * * 7',['Invalid: weekday 7 does not exist','Sundays at 10:15','Saturdays at 10:15','July at 10:15'],1,'7 and 0 both mean Sunday.'],
+ ['0 9 13 * 5',['Every 13th and every Friday at 09:00','Only on Friday the 13th at 09:00','Every Friday at 13:09','Invalid'],1,'Jenkins requires all fields to match (AND).'],
+ ['H(0-29) 22 * * *',['Every minute from 22:00 to 22:29','Once a day between 22:00 and 22:29','Every 29 minutes at 22:xx','Twice a day'],1,'H(0-29) picks one minute in that range.'],
+ ['*/2 * * * *',['Every 2 hours','Every 2 minutes','Every 2 days','At 02:00'],1,'The step is in the minute field.'],
+ ['@midnight',['Exactly 00:00','Once a day between 00:00 and 02:59','Every midnight and noon','Once a week'],1,'@midnight = H H(0-2) * * *.'],
+ ['0 8-18/2 * * 1-5',['Every 2 minutes from 8 to 18','08:00, 10:00, 12:00, 14:00, 16:00, 18:00 on weekdays','Every 8 hours','At 08:00 and 18:00 only'],1,'Range with step in the hour field.'],
+ ['45 23 * * 6',['Saturdays at 23:45','Sundays at 23:45','Every 45 minutes on Saturday','June 23 at 00:45'],0,'6 = Saturday.'],
+];
+let ri=0,rOk=0,rTot=0,rDone=false;
+function rShow(){
+  ri=Math.floor(Math.random()*R.length);rDone=false;
+  $('rexpr').textContent=R[ri][0];$('rfb').textContent='';$('rfb').className='fb';
+  $('ropts').innerHTML=R[ri][1].map((o,i)=>`<button type="button" data-i="${i}">${esc(o)}</button>`).join('');
+}
+$('ropts').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||rDone)return;rDone=true;rTot++;
+  const i=+b.dataset.i,c=R[ri][2];
+  $('ropts').querySelectorAll('button')[c].classList.add('right');
+  if(i===c){rOk++;$('rfb').className='fb ok';$('rfb').textContent='Correct. '+R[ri][3]}
+  else{b.classList.add('wrong');$('rfb').className='fb no';$('rfb').textContent='No. '+R[ri][3]}
+  $('rscore').textContent=`${rOk} / ${rTot}`;
+});
+$('rnext').addEventListener('click',rShow);
+
+try{const s=JSON.parse(localStorage.getItem('cronT')||'null');if(s&&typeof s.text==='string'){$('expr').value=s.text;$('job').value=s.seed||'playwright-tests'}}catch(e){}
+render();wShow();rShow();
+}
+</script>
+</body>
+</html>
