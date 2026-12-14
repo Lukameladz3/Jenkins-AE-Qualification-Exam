@@ -1,0 +1,17 @@
+#!/bin/sh
+# Server-side Git hook: put it into <bare-repo>.git/hooks/post-receive and `chmod +x` it.
+# After every push Git runs this script, and it tells Jenkins "this repo changed".
+# Jenkins then polls the repo immediately and starts every job that uses this repo URL
+# and has "Poll SCM" enabled (the schedule may even be empty).
+
+JENKINS_URL="http://jenkins.local:8080"
+REPO_URL="git@git.local:qa/Jenkins-AE-Qualification-Exam.git"
+NOTIFY_TOKEN="change-me"   # Manage Jenkins -> Security -> Git plugin notifyCommit access tokens
+
+while read oldrev newrev refname; do
+  echo "Notifying Jenkins about push to $refname ($newrev)"
+  curl -s "$JENKINS_URL/git/notifyCommit?url=$REPO_URL&branches=$refname&sha1=$newrev&token=$NOTIFY_TOKEN"
+done
+
+# Alternative: trigger ONE job directly via REST API (needs a user API token):
+# curl -X POST -u "user:API_TOKEN" "$JENKINS_URL/job/playwright-tests/build"
