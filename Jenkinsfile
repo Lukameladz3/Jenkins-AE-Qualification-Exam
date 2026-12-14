@@ -7,11 +7,11 @@
 //  Topics covered here (each one also has its own small file in jenkins/):
 //   tools, agent, options (discard old builds, timeout, timestamps), parameters,
 //   triggers (cron), environment, multi-stage, when, script/if, parallel,
-//   test command, junit, HTML report, archive artifacts, TestRail, post actions, email
+//   test command, junit, HTML report, archive artifacts, TestRail, post actions
 //
 //  Requires Node.js installed on the agent (on PATH).
 //  Plugins used (install ALL before running, else "No such DSL method ..." error):
-//                Pipeline, Git, JUnit, HTML Publisher, Email Extension,
+//                Pipeline, Git, JUnit, HTML Publisher,
 //                Workspace Cleanup, Timestamper, Credentials Binding
 // =============================================================================
 pipeline {
@@ -36,7 +36,6 @@ pipeline {
         choice(name: 'SUITE', choices: ['all', '@smoke', '@regression'], description: 'Which tests to run (by tag)')
         string(name: 'BASE_URL', defaultValue: 'https://playwright.dev', description: 'Site under test')
         booleanParam(name: 'SEND_TO_TESTRAIL', defaultValue: false, description: 'Upload results to TestRail')
-        string(name: 'EMAIL_TO', defaultValue: 'qa-team@example.com', description: 'Who gets the report e-mail')
     }
 
     triggers {
@@ -131,17 +130,7 @@ pipeline {
         success  { echo 'All tests passed' }
         unstable { echo 'Some tests failed - see Playwright Report' }
         failure  { echo 'Build is broken (not test failures - infrastructure / compilation)' }
-        changed {
-            // Email Extension plugin. Configure SMTP in Manage Jenkins -> System -> Extended E-mail Notification
-            emailext(
-                to: params.EMAIL_TO,
-                subject: "${env.JOB_NAME} #${env.BUILD_NUMBER}: ${currentBuild.currentResult}",
-                body: """Build result changed to ${currentBuild.currentResult}.
-Report: ${env.BUILD_URL}Playwright_20Report/
-Console: ${env.BUILD_URL}console""",
-                attachmentsPattern: 'reports/junit/*.xml'
-            )
-        }
+        // E-mail notification example (mail / emailext): see docs/KP1-notes.md section 2
         cleanup {
             cleanWs()   // Workspace Cleanup plugin - runs last, after all other post conditions
         }
